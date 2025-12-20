@@ -254,13 +254,46 @@ const client1 = new OpenAI({
 
 console.timeEnd("network_call");
 
+// Helper function to organize the NER output into a structured format
+function organizeNerOutput(nerOutput, rawText) {
+  const data = {
+    name: "",
+    email: "",
+    phone: "",
+    skills: [],
+    education: [],
+    experience: []
+  };
+  
+  // A more complex function is needed to properly structure the data from token tags.
+  // For demonstration, here is a simplified way to extract some basic entities:
+  nerOutput.forEach(entity => {
+    if (entity.entity_group === 'NAME') {
+      data.name += entity.word.replace('##', '') + ' ';
+    } else if (entity.entity_group === 'EMAIL') {
+      data.email = entity.word;
+    } else if (entity.entity_group === 'SKILL') {
+      const skill = entity.word.replace('##', '').trim();
+      if (skill && !data.skills.includes(skill)) {
+        data.skills.push(skill);
+      }
+    }
+    // ... add logic for education, experience, etc.
+  });
+  
+  data.name = data.name.trim(); // Clean up the name
+  
+  return data;
+}
+
+
 async function parseResumePdfToJson(pdfPath) {
     // Step 1: Extract text from PDF
     const dataBuffer = fs.readFileSync(pdfPath);
     // const pdfData = await pdf(dataBuffer);
     const pdfData = new PDFParse({ data: dataBuffer });
     try{
-      const resumeText = await pdfData.getText();
+      const resumeText = (await pdfData.getText()).text;
 
       console.log({resumeText})
     }catch(err){
@@ -291,38 +324,6 @@ async function parseResumePdfToJson(pdfPath) {
 
     console.log(jsonOutput);
     return jsonOutput;
-}
-
-// Helper function to organize the NER output into a structured format
-function organizeNerOutput(nerOutput, rawText) {
-    const data = {
-        name: "",
-        email: "",
-        phone: "",
-        skills: [],
-        education: [],
-        experience: []
-    };
-
-    // A more complex function is needed to properly structure the data from token tags.
-    // For demonstration, here is a simplified way to extract some basic entities:
-    nerOutput.forEach(entity => {
-        if (entity.entity_group === 'NAME') {
-            data.name += entity.word.replace('##', '') + ' ';
-        } else if (entity.entity_group === 'EMAIL') {
-            data.email = entity.word;
-        } else if (entity.entity_group === 'SKILL') {
-            const skill = entity.word.replace('##', '').trim();
-            if (skill && !data.skills.includes(skill)) {
-                data.skills.push(skill);
-            }
-        }
-        // ... add logic for education, experience, etc.
-    });
-
-    data.name = data.name.trim(); // Clean up the name
-
-    return data;
 }
 
 
